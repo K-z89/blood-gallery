@@ -1,0 +1,29 @@
+// platform.blood — the ONLY file that talks to the operating system.
+//
+// Everything else in this project is pure Blood. To run the gallery on a
+// Blood-based operating system, reimplement these five functions with that
+// system's syscalls and nothing else needs to change. See PORTING.md.
+
+pub fn platform_name() -> str {
+    "portable (native / WebAssembly / Blood OS)"
+}
+
+pub fn platform_read_file(path: str) -> str {
+    read_file(path)
+}
+
+pub fn platform_write_file(path: str, content: str) -> bool {
+    write_file(path, content)
+}
+
+pub fn platform_args() -> [str] {
+    args()
+}
+
+pub fn platform_print(text: str) {
+    print(text)
+}
+
+pub fn platform_println(text: str) {
+    println(text)
+}

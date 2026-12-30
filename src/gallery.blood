@@ -1,0 +1,78 @@
+// gallery.blood — terminal rendering and HTML gallery generation.
+
+fn hex2(value: i64) -> str {
+    let digits = "0123456789abcdef"
+    let hi = digits[value / 16]
+    let lo = digits[value % 16]
+    chr(hi) + chr(lo)
+}
+
+fn hex_color(pixel: i64) -> str {
+    "#" + hex2(red_of(pixel)) + hex2(green_of(pixel)) + hex2(blue_of(pixel))
+}
+
+// Render the image in the terminal with ANSI truecolor half-blocks:
+// each character cell shows two vertical pixels (foreground = top,
+// background = bottom).
+fn render_terminal(img: Image, cols: i64) {
+    let step = max(1, img.width / cols)
+    let mut y = 0
+    while y < img.height {
+        let mut line = ""
+        let mut x = 0
+        while x < img.width {
+            let top = get_pixel(img, x, y)
+            let bottom = get_pixel(img, x, min(img.height - 1, y + step))
+            line = line + "\e[38;2;{red_of(top)};{green_of(top)};{blue_of(top)}m"
+            line = line + "\e[48;2;{red_of(bottom)};{green_of(bottom)};{blue_of(bottom)}m"
+            line = line + "▀"
+            x += step
+        }
+        platform_println(line + "\e[0m")
+        y += step * 2
+    }
+}
+
+// An inline SVG thumbnail (run-length encoded rows), so the HTML gallery
+// is a single self-contained file that opens anywhere.
+fn svg_thumbnail(img: Image, max_size: i64) -> str {
+    let scale = max(1, max(img.width, img.height) / max_size)
+    let w = img.width / scale
+    let h = img.height / scale
+    let mut svg = "<svg viewBox=\"0 0 {w} {h}\" shape-rendering=\"crispEdges\">"
+    for y in 0..h {
+        let mut x = 0
+        while x < w {
+            let pixel = get_pixel(img, x * scale, y * scale)
+            let mut run = 1
+            while x + run < w && get_pixel(img, (x + run) * scale, y * scale) == pixel {
+                run += 1
+            }
+            svg = svg + "<rect x=\"{x}\" y=\"{y}\" width=\"{run}\" height=\"1\" fill=\"{hex_color(pixel)}\"/>"
+            x += run
+        }
+    }
+    svg + "</svg>"
+}
+
+fn html_gallery(paths: [str], title: str) -> str {
+    let mut html = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">"
+    html = html + "<title>{title}</title><style>"
+    html = html + "body{{background:#16060a;color:#ffd7de;font-family:system-ui,sans-serif;margin:2rem}}"
+    html = html + "h1{{text-align:center}}.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}}"
+    html = html + ".card{{background:#2a0a12;border:1px solid #5c1220;border-radius:16px;padding:1rem;text-align:center}}"
+    html = html + ".card svg{{width:100%;height:auto;border-radius:8px}}.meta{{opacity:.7;font-size:.85rem}}"
+    html = html + "</style></head><body><h1>🩸 {title}</h1><div class=\"grid\">"
+    for path in paths {
+        let img = load_ppm(path)
+        html = html + "<div class=\"card\">{svg_thumbnail(img, 64)}"
+        html = html + "<div>{path}</div>"
+        html = html + "<div class=\"meta\">{img.width} × {img.height}</div></div>"
+    }
+    html + "</div><p style=\"text-align:center;opacity:.6\">Made with blood-gallery 🩸</p></body></html>"
+}
+
+test "hex colors" {
+    assert hex_color(pack(255, 0, 16)) == "#ff0010"
+    assert hex_color(pack(0, 0, 0)) == "#000000"
+}

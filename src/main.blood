@@ -1,0 +1,85 @@
+// blood-gallery — a photo gallery and editor written in Blood 🩸
+//
+//   blood-gallery demo [dir]                  generate sample artwork
+//   blood-gallery info <image.ppm>            show image info
+//   blood-gallery view <image.ppm> [cols]     view in the terminal
+//   blood-gallery edit <in> <out> <filter...> apply filters
+//   blood-gallery gallery <out.html> <img...> build an HTML gallery
+//   blood-gallery filters                     list available filters
+
+import "platform.blood"
+import "image.blood"
+import "filters.blood"
+import "gallery.blood"
+import "demo.blood"
+
+fn print_help() {
+    platform_println("🩸 blood-gallery — gallery & photo editor in Blood")
+    platform_println("platform: {platform_name()}")
+    platform_println("")
+    platform_println("  demo [dir]                   generate sample artwork")
+    platform_println("  info <image.ppm>             show image info")
+    platform_println("  view <image.ppm> [cols]      view in the terminal")
+    platform_println("  edit <in> <out> <filter...>  apply filters")
+    platform_println("  gallery <out.html> <img...>  build an HTML gallery")
+    platform_println("  filters                      list available filters")
+}
+
+fn print_filters() {
+    platform_println("🎨 filters:")
+    platform_println("  grayscale  invert  sepia  blur  sharpen")
+    platform_println("  flip-h  flip-v  rotate90")
+    platform_println("  brightness:<n>    contrast:<percent>")
+    platform_println("  threshold:<n>     posterize:<levels>")
+    platform_println("  tint:<r>,<g>,<b>  resize:<w>x<h>  crop:<x>,<y>,<w>,<h>")
+}
+
+pub fn main() {
+    let argv = platform_args()
+    if argv.len() < 2 {
+        print_help()
+        return
+    }
+    let command = argv[1]
+    if command == "help" || command == "--help" {
+        print_help()
+    } else if command == "filters" {
+        print_filters()
+    } else if command == "demo" {
+        let dir: str = if argv.len() > 2 { argv[2] } else { "." }
+        let paths = make_demo_images(dir)
+        for path in paths {
+            platform_println("🖼️  {path}")
+        }
+    } else if command == "info" && argv.len() > 2 {
+        let img = load_ppm(argv[2])
+        platform_println("🖼️  {argv[2]}: {img.width} × {img.height}, {img.pixels.len()} pixels")
+    } else if command == "view" && argv.len() > 2 {
+        let img = load_ppm(argv[2])
+        let cols: i64 = if argv.len() > 3 { argv[3].parse_i64() } else { 64 }
+        render_terminal(img, cols)
+    } else if command == "edit" && argv.len() > 4 {
+        let mut img = load_ppm(argv[2])
+        for i in 4..argv.len() {
+            img = apply_filter(img, argv[i])
+            platform_println("✨ applied {argv[i]}")
+        }
+        if save_ppm(img, argv[3]) {
+            platform_println("💾 saved {argv[3]} ({img.width} × {img.height})")
+        } else {
+            platform_println("❌ could not write {argv[3]}")
+        }
+    } else if command == "gallery" && argv.len() > 3 {
+        let mut paths: [str] = []
+        for i in 3..argv.len() {
+            paths.push(argv[i])
+        }
+        if platform_write_file(argv[2], html_gallery(paths, "Blood Gallery")) {
+            platform_println("🌐 gallery written to {argv[2]} with {paths.len()} image(s)")
+        } else {
+            platform_println("❌ could not write {argv[2]}")
+        }
+    } else {
+        print_help()
+    }
+}

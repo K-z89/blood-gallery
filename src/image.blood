@@ -1,0 +1,113 @@
+// image.blood — the Image type and PPM (P3) loading/saving.
+//
+// Pixels are packed into one i64 each: r * 65536 + g * 256 + b.
+// PPM P3 is a plain-text format, which keeps the whole pipeline portable
+// to any system that can read and write text files — including a future
+// Blood OS.
+
+struct Image {
+    width: i64,
+    height: i64,
+    pixels: [i64],
+}
+
+fn clamp255(value: i64) -> i64 {
+    if value < 0 {
+        0
+    } else if value > 255 {
+        255
+    } else {
+        value
+    }
+}
+
+fn pack(r: i64, g: i64, b: i64) -> i64 {
+    clamp255(r) * 65536 + clamp255(g) * 256 + clamp255(b)
+}
+
+fn red_of(pixel: i64) -> i64 {
+    pixel / 65536
+}
+
+fn green_of(pixel: i64) -> i64 {
+    (pixel / 256) % 256
+}
+
+fn blue_of(pixel: i64) -> i64 {
+    pixel % 256
+}
+
+fn new_image(width: i64, height: i64, fill: i64) -> Image {
+    let mut pixels: [i64] = []
+    for i in 0..(width * height) {
+        pixels.push(fill)
+    }
+    Image { width: width, height: height, pixels: pixels }
+}
+
+fn copy_image(img: Image) -> Image {
+    let mut pixels: [i64] = []
+    for pixel in img.pixels {
+        pixels.push(pixel)
+    }
+    Image { width: img.width, height: img.height, pixels: pixels }
+}
+
+fn get_pixel(img: Image, x: i64, y: i64) -> i64 {
+    let cx = max(0, min(img.width - 1, x))
+    let cy = max(0, min(img.height - 1, y))
+    img.pixels[cy * img.width + cx]
+}
+
+fn set_pixel(mut img: Image, x: i64, y: i64, pixel: i64) {
+    if x >= 0 && x < img.width && y >= 0 && y < img.height {
+        img.pixels[y * img.width + x] = pixel
+    }
+}
+
+fn load_ppm(path: str) -> Image {
+    let content = platform_read_file(path)
+    let tokens = content.split_whitespace()
+    if tokens.len() < 4 || tokens[0] != "P3" {
+        return new_image(1, 1, pack(255, 0, 255))
+    }
+    let width = tokens[1].parse_i64()
+    let height = tokens[2].parse_i64()
+    let maxval = tokens[3].parse_i64()
+    let mut img = new_image(width, height, 0)
+    let mut index = 4
+    for y in 0..height {
+        for x in 0..width {
+            if index + 2 < tokens.len() {
+                let r = tokens[index].parse_i64() * 255 / maxval
+                let g = tokens[index + 1].parse_i64() * 255 / maxval
+                let b = tokens[index + 2].parse_i64() * 255 / maxval
+                set_pixel(mut img, x, y, pack(r, g, b))
+                index += 3
+            }
+        }
+    }
+    img
+}
+
+fn save_ppm(img: Image, path: str) -> bool {
+    let mut out = "P3\n{img.width} {img.height}\n255\n"
+    for y in 0..img.height {
+        let mut row = ""
+        for x in 0..img.width {
+            let pixel = get_pixel(img, x, y)
+            row = row + "{red_of(pixel)} {green_of(pixel)} {blue_of(pixel)} "
+        }
+        out = out + row + "\n"
+    }
+    platform_write_file(path, out)
+}
+
+test "pack and unpack" {
+    let pixel = pack(10, 20, 30)
+    assert red_of(pixel) == 10
+    assert green_of(pixel) == 20
+    assert blue_of(pixel) == 30
+    assert clamp255(300) == 255
+    assert clamp255(-5) == 0
+}

@@ -1,0 +1,4 @@
+blood-gallery
+*.wasm
+gallery.html
+__pycache__/
