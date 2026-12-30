@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Blood compiler
+        run: pip install git+https://github.com/K-z89/bloodc
+      - name: Build blood-gallery
+        run: ./build.sh
+      - name: Run Blood test blocks
+        run: bloodc src/main.blood --test
+      - name: Smoke test the app
+        run: |
+          mkdir -p /tmp/demo
+          ./blood-gallery demo /tmp/demo
+          ./blood-gallery info /tmp/demo/heart.ppm
+          ./blood-gallery edit /tmp/demo/sunset.ppm /tmp/demo/out.ppm sepia blur brightness:10
+          ./blood-gallery gallery /tmp/demo/gallery.html /tmp/demo/*.ppm
+          test -s /tmp/demo/gallery.html
