@@ -69,13 +69,29 @@ fn demo_checker(size: i64) -> Image {
     img
 }
 
+fn demo_plasma(size: i64) -> Image {
+    let mut img = new_image(size, size, 0)
+    for y in 0..size {
+        for x in 0..size {
+            let v = sin(x.to_f64() / 9.0) + sin(y.to_f64() / 7.0)
+                + sin((x + y).to_f64() / 11.0)
+            let r = (128.0 + 127.0 * sin(v * 3.14159265)).to_i64()
+            let g = (128.0 + 127.0 * sin(v * 3.14159265 + 2.1)).to_i64()
+            let b = (128.0 + 127.0 * sin(v * 3.14159265 + 4.2)).to_i64()
+            set_pixel(mut img, x, y, pack(r, g, b))
+        }
+    }
+    img
+}
+
 fn make_demo_images(dir: str) -> [str] {
     let size = 96
-    let names = ["gradient.ppm", "heart.ppm", "sunset.ppm", "checker.ppm"]
+    let names = ["gradient.ppm", "heart.ppm", "sunset.ppm", "checker.ppm", "plasma.ppm"]
     save_ppm(demo_gradient(size), dir + "/gradient.ppm")
     save_ppm(demo_heart(size), dir + "/heart.ppm")
     save_ppm(demo_sunset(size), dir + "/sunset.ppm")
     save_ppm(demo_checker(size), dir + "/checker.ppm")
+    save_ppm(demo_plasma(size), dir + "/plasma.ppm")
     let mut paths: [str] = []
     for name in names {
         paths.push(dir + "/" + name)
