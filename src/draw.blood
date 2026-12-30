@@ -1,0 +1,126 @@
+// draw.blood — shapes and a tiny 5x7 bitmap font, in pure Blood.
+
+fn glyph(ch: i64) -> str {
+    // Rows separated by "/", "#" is a lit pixel. Uppercase + digits.
+    if ch == 65 { return ".###./#...#/#...#/#####/#...#/#...#/#...#" }
+    if ch == 66 { return "####./#...#/#...#/####./#...#/#...#/####." }
+    if ch == 67 { return ".####/#..../#..../#..../#..../#..../.####" }
+    if ch == 68 { return "####./#...#/#...#/#...#/#...#/#...#/####." }
+    if ch == 69 { return "#####/#..../#..../####./#..../#..../#####" }
+    if ch == 70 { return "#####/#..../#..../####./#..../#..../#...." }
+    if ch == 71 { return ".####/#..../#..../#.###/#...#/#...#/.###." }
+    if ch == 72 { return "#...#/#...#/#...#/#####/#...#/#...#/#...#" }
+    if ch == 73 { return ".###./..#../..#../..#../..#../..#../.###." }
+    if ch == 74 { return "..###/...#./...#./...#./...#./#..#./.##.." }
+    if ch == 75 { return "#...#/#..#./#.#../##.../#.#../#..#./#...#" }
+    if ch == 76 { return "#..../#..../#..../#..../#..../#..../#####" }
+    if ch == 77 { return "#...#/##.##/#.#.#/#.#.#/#...#/#...#/#...#" }
+    if ch == 78 { return "#...#/##..#/#.#.#/#..##/#...#/#...#/#...#" }
+    if ch == 79 { return ".###./#...#/#...#/#...#/#...#/#...#/.###." }
+    if ch == 80 { return "####./#...#/#...#/####./#..../#..../#...." }
+    if ch == 81 { return ".###./#...#/#...#/#...#/#.#.#/#..#./.##.#" }
+    if ch == 82 { return "####./#...#/#...#/####./#.#../#..#./#...#" }
+    if ch == 83 { return ".####/#..../#..../.###./....#/....#/####." }
+    if ch == 84 { return "#####/..#../..#../..#../..#../..#../..#.." }
+    if ch == 85 { return "#...#/#...#/#...#/#...#/#...#/#...#/.###." }
+    if ch == 86 { return "#...#/#...#/#...#/#...#/#...#/.#.#./..#.." }
+    if ch == 87 { return "#...#/#...#/#...#/#.#.#/#.#.#/##.##/#...#" }
+    if ch == 88 { return "#...#/.#.#./..#../..#../..#../.#.#./#...#" }
+    if ch == 89 { return "#...#/#...#/.#.#./..#../..#../..#../..#.." }
+    if ch == 90 { return "#####/....#/...#./..#../.#.../#..../#####" }
+    if ch == 48 { return ".###./#..##/#.#.#/##..#/#...#/#...#/.###." }
+    if ch == 49 { return "..#../.##../..#../..#../..#../..#../.###." }
+    if ch == 50 { return ".###./#...#/....#/...#./..#../.#.../#####" }
+    if ch == 51 { return ".###./#...#/....#/..##./....#/#...#/.###." }
+    if ch == 52 { return "...#./..##./.#.#./#..#./#####/...#./...#." }
+    if ch == 53 { return "#####/#..../####./....#/....#/#...#/.###." }
+    if ch == 54 { return ".###./#..../#..../####./#...#/#...#/.###." }
+    if ch == 55 { return "#####/....#/...#./..#../..#../..#../..#.." }
+    if ch == 56 { return ".###./#...#/#...#/.###./#...#/#...#/.###." }
+    if ch == 57 { return ".###./#...#/#...#/.####/....#/....#/.###." }
+    if ch == 33 { return "..#../..#../..#../..#../..#../...../..#.." }
+    if ch == 63 { return ".###./#...#/....#/...#./..#../...../..#.." }
+    if ch == 46 { return "...../...../...../...../...../...../..#.." }
+    if ch == 44 { return "...../...../...../...../...../..#../.#..." }
+    if ch == 45 { return "...../...../...../#####/...../...../....." }
+    if ch == 58 { return "...../..#../...../...../...../..#../....." }
+    if ch == 39 { return "..#../..#../.#.../...../...../...../....." }
+    if ch == 47 { return "....#/....#/...#./..#../.#.../#..../#...." }
+    "...../...../...../...../...../...../....."
+}
+
+fn draw_text(img: Image, x0: i64, y0: i64, scale: i64, color: i64, text: str) -> Image {
+    let mut out = copy_image(img)
+    let upper = text.upper()
+    let mut cursor = x0
+    for i in 0..upper.len() {
+        let rows = glyph(upper[i]).split("/")
+        for row in 0..7 {
+            for col in 0..5 {
+                if rows[row][col] == 35 {
+                    for dy in 0..scale {
+                        for dx in 0..scale {
+                            set_pixel(mut out, cursor + col * scale + dx,
+                                      y0 + row * scale + dy, color)
+                        }
+                    }
+                }
+            }
+        }
+        cursor += 6 * scale
+    }
+    out
+}
+
+fn draw_rect(img: Image, x0: i64, y0: i64, width: i64, height: i64, color: i64, filled: bool) -> Image {
+    let mut out = copy_image(img)
+    for y in y0..(y0 + height) {
+        for x in x0..(x0 + width) {
+            if filled || x == x0 || y == y0 || x == x0 + width - 1 || y == y0 + height - 1 {
+                set_pixel(mut out, x, y, color)
+            }
+        }
+    }
+    out
+}
+
+fn draw_circle(img: Image, cx: i64, cy: i64, radius: i64, color: i64, filled: bool) -> Image {
+    let mut out = copy_image(img)
+    for y in (cy - radius)..=(cy + radius) {
+        for x in (cx - radius)..=(cx + radius) {
+            let dx = x - cx
+            let dy = y - cy
+            let dist2 = dx * dx + dy * dy
+            if filled && dist2 <= radius * radius {
+                set_pixel(mut out, x, y, color)
+            }
+            if !filled && dist2 <= radius * radius && dist2 >= (radius - 1) * (radius - 1) {
+                set_pixel(mut out, x, y, color)
+            }
+        }
+    }
+    out
+}
+
+fn draw_line(img: Image, x0: i64, y0: i64, x1: i64, y1: i64, color: i64) -> Image {
+    let mut out = copy_image(img)
+    let steps = max(abs(x1 - x0), abs(y1 - y0))
+    if steps == 0 {
+        set_pixel(mut out, x0, y0, color)
+        return out
+    }
+    for i in 0..=steps {
+        let x = x0 + (x1 - x0) * i / steps
+        let y = y0 + (y1 - y0) * i / steps
+        set_pixel(mut out, x, y, color)
+    }
+    out
+}
+
+test "drawing" {
+    let img = new_image(40, 10, pack(0, 0, 0))
+    let with_text = draw_text(img, 1, 1, 1, pack(255, 255, 255), "HI")
+    assert get_pixel(with_text, 1, 1) == pack(255, 255, 255)
+    let with_circle = draw_circle(img, 20, 5, 3, pack(255, 0, 0), true)
+    assert get_pixel(with_circle, 20, 5) == pack(255, 0, 0)
+}

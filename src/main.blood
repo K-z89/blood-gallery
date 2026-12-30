@@ -12,6 +12,8 @@ import "image.blood"
 import "filters.blood"
 import "gallery.blood"
 import "demo.blood"
+import "draw.blood"
+import "web.blood"
 
 fn print_help() {
     platform_println("🩸 blood-gallery — gallery & photo editor in Blood")
@@ -21,7 +23,12 @@ fn print_help() {
     platform_println("  info <image.ppm>             show image info")
     platform_println("  view <image.ppm> [cols]      view in the terminal")
     platform_println("  edit <in> <out> <filter...>  apply filters")
-    platform_println("  gallery <out.html> <img...>  build an HTML gallery")
+    platform_println("  gallery <out.html> <img...>  build a Liquid Glass HTML gallery")
+    platform_println("  web <out.html> <img...>      build a Liquid Glass web editor")
+    platform_println("  blend <a> <b> <out> <alpha>  blend two images")
+    platform_println("  collage <out> <cols> <img...>  contact sheet")
+    platform_println("  histogram <image.ppm>        color statistics")
+    platform_println("  diff <a> <b>                 compare two images")
     platform_println("  filters                      list available filters")
 }
 
@@ -32,6 +39,75 @@ fn print_filters() {
     platform_println("  brightness:<n>    contrast:<percent>")
     platform_println("  threshold:<n>     posterize:<levels>")
     platform_println("  tint:<r>,<g>,<b>  resize:<w>x<h>  crop:<x>,<y>,<w>,<h>")
+    platform_println("  saturation:<n>  hue:<deg>  gamma:<n>  solarize:<n>")
+    platform_println("  vignette:<n>  pixelate:<n>  noise:<n>  swirl:<n>  wave:<n>")
+    platform_println("  edge  emboss  equalize  kaleidoscope")
+    platform_println("  duotone:<r>,<g>,<b>,<r>,<g>,<b>  frame:<w>,<r>,<g>,<b>")
+    platform_println("  text:<x>,<y>,<scale>,<r>,<g>,<b>,<LABEL>")
+}
+
+
+fn blend_images(a: Image, b: Image, alpha: i64) -> Image {
+    let resized = filter_resize(b, a.width, a.height)
+    let mut out = copy_image(a)
+    for i in 0..out.pixels.len() {
+        let pa = a.pixels[i]
+        let pb = resized.pixels[i]
+        out.pixels[i] = pack(
+            (red_of(pa) * (100 - alpha) + red_of(pb) * alpha) / 100,
+            (green_of(pa) * (100 - alpha) + green_of(pb) * alpha) / 100,
+            (blue_of(pa) * (100 - alpha) + blue_of(pb) * alpha) / 100
+        )
+    }
+    out
+}
+
+fn collage(paths: [str], cols: i64) -> Image {
+    let thumb = 96
+    let rows = (paths.len() + cols - 1) / cols
+    let mut out = new_image(cols * thumb, rows * thumb, pack(22, 6, 10))
+    for i in 0..paths.len() {
+        let img = filter_resize(load_ppm(paths[i]), thumb, thumb)
+        let ox = (i % cols) * thumb
+        let oy = (i / cols) * thumb
+        for y in 0..thumb {
+            for x in 0..thumb {
+                set_pixel(mut out, ox + x, oy + y, get_pixel(img, x, y))
+            }
+        }
+    }
+    out
+}
+
+fn print_histogram(img: Image) {
+    let mut buckets: [i64] = []
+    for i in 0..16 {
+        buckets.push(0)
+    }
+    let mut sum_r = 0
+    let mut sum_g = 0
+    let mut sum_b = 0
+    for p in img.pixels {
+        let gray = (red_of(p) + green_of(p) + blue_of(p)) / 3
+        buckets[gray / 16] = buckets[gray / 16] + 1
+        sum_r += red_of(p)
+        sum_g += green_of(p)
+        sum_b += blue_of(p)
+    }
+    let count = max(1, img.pixels.len())
+    platform_println("📊 average color: rgb({sum_r / count}, {sum_g / count}, {sum_b / count})")
+    let mut peak = 1
+    for bucket in buckets {
+        peak = max(peak, bucket)
+    }
+    for i in 0..16 {
+        let bar_len = buckets[i] * 40 / peak
+        let mut bar = ""
+        for j in 0..bar_len {
+            bar = bar + "█"
+        }
+        platform_println("{i * 16}..{i * 16 + 15}: {bar} {buckets[i]}")
+    }
 }
 
 pub fn main() {
@@ -79,6 +155,45 @@ pub fn main() {
         } else {
             platform_println("❌ could not write {argv[2]}")
         }
+    } else if command == "web" && argv.len() > 3 {
+        let mut paths: [str] = []
+        for i in 3..argv.len() {
+            paths.push(argv[i])
+        }
+        if platform_write_file(argv[2], web_editor_html(paths)) {
+            platform_println("🫧 Liquid Glass editor written to {argv[2]}")
+        }
+    } else if command == "blend" && argv.len() > 5 {
+        let a = load_ppm(argv[2])
+        let b = load_ppm(argv[3])
+        let out = blend_images(a, b, argv[5].parse_i64())
+        save_ppm(out, argv[4])
+        platform_println("🌀 blended into {argv[4]}")
+    } else if command == "collage" && argv.len() > 4 {
+        let mut paths: [str] = []
+        for i in 4..argv.len() {
+            paths.push(argv[i])
+        }
+        let out = collage(paths, argv[3].parse_i64())
+        save_ppm(out, argv[2])
+        platform_println("🧩 collage saved to {argv[2]} ({out.width} × {out.height})")
+    } else if command == "histogram" && argv.len() > 2 {
+        print_histogram(load_ppm(argv[2]))
+    } else if command == "diff" && argv.len() > 3 {
+        let a = load_ppm(argv[2])
+        let b = filter_resize(load_ppm(argv[3]), a.width, a.height)
+        let mut total = 0
+        let mut changed = 0
+        for i in 0..a.pixels.len() {
+            let d = abs(red_of(a.pixels[i]) - red_of(b.pixels[i]))
+                + abs(green_of(a.pixels[i]) - green_of(b.pixels[i]))
+                + abs(blue_of(a.pixels[i]) - blue_of(b.pixels[i]))
+            total += d
+            if d > 0 {
+                changed += 1
+            }
+        }
+        platform_println("🔍 changed pixels: {changed}/{a.pixels.len()}, mean channel diff: {total / max(1, a.pixels.len() * 3)}")
     } else {
         print_help()
     }

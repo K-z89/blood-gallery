@@ -24,7 +24,7 @@
 
 `blood-gallery` is a complete photo gallery and image editor whose **entire
 application code is written in the [Blood](https://github.com/K-z89/bloodc)
-language** — image loading, 15 filters, terminal rendering, HTML gallery
+language** — image loading, 30 filters, terminal rendering, HTML gallery
 generation, even the demo artwork. 🎨
 
 It compiles with [bloodc](https://github.com/K-z89/bloodc) to a **native
@@ -72,7 +72,12 @@ cd blood-gallery
 | `blood-gallery info <image.ppm>` | ℹ️ Show image info |
 | `blood-gallery view <image.ppm> [cols]` | 👀 View in the terminal (ANSI truecolor) |
 | `blood-gallery edit <in> <out> <filter...>` | 🪄 Apply a chain of filters |
-| `blood-gallery gallery <out.html> <img...>` | 🌐 Build a self-contained HTML gallery |
+| `blood-gallery gallery <out.html> <img...>` | 🫧 Build a Liquid Glass HTML gallery |
+| `blood-gallery web <out.html> <img...>` | 🫧 Build a Liquid Glass web editor |
+| `blood-gallery blend <a> <b> <out> <alpha>` | 🌀 Blend two images |
+| `blood-gallery collage <out> <cols> <img...>` | 🧩 Contact sheet |
+| `blood-gallery histogram <image.ppm>` | 📊 Color statistics |
+| `blood-gallery diff <a> <b>` | 🔍 Compare two images |
 | `blood-gallery filters` | 🎨 List filters |
 
 ## 🎨 Filters
@@ -93,14 +98,48 @@ cd blood-gallery
 | `resize:<w>x<h>` | 📐 Resize |
 | `crop:<x>,<y>,<w>,<h>` | ✂️ Crop |
 
+| `saturation:<n>` | 🌈 Saturation |
+| `hue:<deg>` | 🎨 Hue rotation |
+| `gamma:<n>` | 💡 Gamma |
+| `solarize:<n>` | ☀️ Solarize |
+| `duotone:<r>,<g>,<b>,<r>,<g>,<b>` | 🩷 Duotone |
+| `vignette:<n>` | 🌑 Vignette |
+| `pixelate:<n>` | 👾 Pixelate |
+| `edge` | ✏️ Sobel edge detection |
+| `emboss` | 🗿 Emboss |
+| `equalize` | 📊 Histogram equalization |
+| `noise:<n>` | 📺 Film grain |
+| `swirl:<n>` | 🌀 Swirl |
+| `wave:<n>` | 🌊 Wave |
+| `kaleidoscope` | 🔮 Kaleidoscope |
+| `frame:<w>,<r>,<g>,<b>` | 🖼️ Frame |
+| `text:<x>,<y>,<scale>,<r>,<g>,<b>,<LABEL>` | 🔤 Draw text (5×7 bitmap font) |
+
 Chain them freely: `edit in.ppm out.ppm sepia blur brightness:10 resize:64x64` ✨
+
+### 🫧 Liquid Glass UI
+
+Both generated pages — the gallery and the web editor — use a **Liquid
+Glass** design: translucent refractive panels (`backdrop-filter: blur +
+saturate`), specular edge highlights, animated color blobs floating behind
+the glass, springy hover motion, a glass lightbox, and in the editor: live
+filter sliders 🎚️, one-tap presets 🪄, PPM file opening 📂 and PNG export
+⬇️. One self-contained HTML file, generated entirely by Blood.
+
+| ✏️ Edge | 🌀 Swirl | 🩷 Duotone | 🔮 Kaleidoscope |
+| --- | --- | --- | --- |
+| ![edge](assets/edge.png) | ![swirl](assets/swirl.png) | ![duotone](assets/duotone.png) | ![kaleidoscope](assets/kaleidoscope.png) |
+
+🧩 Collage and 🔤 text drawing:
+
+![collage](assets/collage.png) ![text](assets/text.png)
 
 ## 🏗️ Architecture
 
 ```mermaid
 flowchart TD
     MAIN["🎛️ src/main.blood<br/>CLI commands"] --> GALLERY["🖼️ src/gallery.blood<br/>terminal view + HTML gallery"]
-    MAIN --> FILTERS["🎨 src/filters.blood<br/>15 filters"]
+    MAIN --> FILTERS["🎨 src/filters.blood<br/>30 filters"]
     MAIN --> DEMO["🌈 src/demo.blood<br/>generated artwork"]
     GALLERY --> IMAGE["📸 src/image.blood<br/>Image type + PPM I/O"]
     FILTERS --> IMAGE

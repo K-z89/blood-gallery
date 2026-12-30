@@ -55,21 +55,55 @@ fn svg_thumbnail(img: Image, max_size: i64) -> str {
     svg + "</svg>"
 }
 
+// Liquid Glass design system: translucent refractive panels floating over
+// animated color blobs, specular edge highlights, backdrop blur+saturate.
+fn liquid_glass_css() -> str {
+    let mut css = "*{{box-sizing:border-box}}"
+    css = css + "body{{margin:0;min-height:100vh;font-family:system-ui,-apple-system,sans-serif;color:#fff;overflow-x:hidden;background:linear-gradient(160deg,#1a0510,#2b0a1e 45%,#12061f)}}"
+    css = css + ".blob{{position:fixed;border-radius:50%;filter:blur(70px);opacity:.75;z-index:0;animation:drift 18s ease-in-out infinite alternate}}"
+    css = css + ".b1{{width:520px;height:520px;background:#ff2e63;top:-160px;left:-120px}}"
+    css = css + ".b2{{width:460px;height:460px;background:#7b2ff7;bottom:-180px;right:-100px;animation-delay:-6s}}"
+    css = css + ".b3{{width:380px;height:380px;background:#ff8a5c;top:38%;left:55%;animation-delay:-12s}}"
+    css = css + "@keyframes drift{{from{{transform:translate(0,0) scale(1)}}to{{transform:translate(70px,50px) scale(1.15)}}}}"
+    css = css + ".wrap{{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:2.5rem 1.25rem 4rem}}"
+    css = css + ".glass{{background:linear-gradient(145deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 55%,rgba(255,255,255,.12));backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.35);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.45);border-radius:28px}}"
+    css = css + "header.glass{{padding:1.6rem 2rem;text-align:center;margin-bottom:1.6rem}}"
+    css = css + "h1{{margin:0;font-size:2.4rem;letter-spacing:-.02em;text-shadow:0 2px 18px rgba(255,46,99,.55)}}"
+    css = css + ".sub{{opacity:.85;margin-top:.35rem}}"
+    css = css + ".grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.3rem}}"
+    css = css + ".card{{padding:.9rem;cursor:pointer;transition:transform .35s cubic-bezier(.2,.9,.25,1.4),box-shadow .35s}}"
+    css = css + ".card:hover{{transform:translateY(-6px) scale(1.02);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 34px 70px rgba(0,0,0,.55)}}"
+    css = css + ".card svg{{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 10px 28px rgba(0,0,0,.4)}}"
+    css = css + ".name{{margin-top:.75rem;font-weight:600;word-break:break-all}}"
+    css = css + ".meta{{opacity:.75;font-size:.85rem;margin-top:.15rem}}"
+    css = css + ".pill{{display:inline-block;margin-top:.55rem;padding:.22rem .7rem;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);font-size:.78rem}}"
+    css = css + "#lightbox{{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(10,2,8,.45);backdrop-filter:blur(14px) saturate(160%)}}"
+    css = css + "#lightbox.open{{display:flex}}"
+    css = css + "#lightbox .panel{{padding:1.2rem;max-width:min(88vw,720px);text-align:center}}"
+    css = css + "#lightbox svg{{width:100%;height:auto;border-radius:20px}}"
+    css = css + "footer{{text-align:center;opacity:.75;margin-top:2.2rem}}"
+    css
+}
+
 fn html_gallery(paths: [str], title: str) -> str {
     let mut html = "<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\">"
-    html = html + "<title>{title}</title><style>"
-    html = html + "body{{background:#16060a;color:#ffd7de;font-family:system-ui,sans-serif;margin:2rem}}"
-    html = html + "h1{{text-align:center}}.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem}}"
-    html = html + ".card{{background:#2a0a12;border:1px solid #5c1220;border-radius:16px;padding:1rem;text-align:center}}"
-    html = html + ".card svg{{width:100%;height:auto;border-radius:8px}}.meta{{opacity:.7;font-size:.85rem}}"
-    html = html + "</style></head><body><h1>🩸 {title}</h1><div class=\"grid\">"
+    html = html + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+    html = html + "<title>{title}</title><style>{liquid_glass_css()}</style></head><body>"
+    html = html + "<div class=\"blob b1\"></div><div class=\"blob b2\"></div><div class=\"blob b3\"></div>"
+    html = html + "<div class=\"wrap\"><header class=\"glass\"><h1>🩸 {title}</h1>"
+    html = html + "<div class=\"sub\">Liquid Glass gallery · {paths.len()} photo(s) · rendered by Blood</div></header>"
+    html = html + "<div class=\"grid\">"
     for path in paths {
         let img = load_ppm(path)
-        html = html + "<div class=\"card\">{svg_thumbnail(img, 64)}"
-        html = html + "<div>{path}</div>"
-        html = html + "<div class=\"meta\">{img.width} × {img.height}</div></div>"
+        html = html + "<div class=\"card glass\" onclick=\"openBox(this)\">{svg_thumbnail(img, 72)}"
+        html = html + "<div class=\"name\">{path}</div>"
+        html = html + "<div class=\"meta\">{img.width} × {img.height} · {img.pixels.len()} pixels</div>"
+        html = html + "<span class=\"pill\">PPM · Blood</span></div>"
     }
-    html + "</div><p style=\"text-align:center;opacity:.6\">Made with blood-gallery 🩸</p></body></html>"
+    html = html + "</div><footer>Made with blood-gallery 🩸 · Liquid Glass UI</footer></div>"
+    html = html + "<div id=\"lightbox\" onclick=\"this.classList.remove('open')\"><div class=\"panel glass\" id=\"boxPanel\"></div></div>"
+    html = html + "<script>function openBox(card){{var p=document.getElementById('boxPanel');p.innerHTML=card.innerHTML;document.getElementById('lightbox').classList.add('open');}}</script>"
+    html + "</body></html>"
 }
 
 test "hex colors" {
