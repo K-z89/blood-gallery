@@ -95,7 +95,7 @@ fn html_gallery(paths: [str], title: str) -> str {
     html = html + "<div class=\"grid\">"
     for path in paths {
         let img = load_ppm(path)
-        html = html + "<div class=\"card glass\" onclick=\"openBox(this)\">{svg_thumbnail(img, 72)}"
+        html = html + "<div class=\"card glass\" role=\"button\" tabindex=\"0\" aria-label=\"{path}\" onclick=\"openBox(this)\">{svg_thumbnail(img, 72)}"
         html = html + "<div class=\"name\">{path}</div>"
         html = html + "<div class=\"meta\">{img.width} × {img.height} · {img.pixels.len()} pixels</div>"
         html = html + "<span class=\"pill\">PPM · Blood</span></div>"
